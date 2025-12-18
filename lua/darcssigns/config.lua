@@ -2,10 +2,10 @@
 
 local M = {}
 
----@param style 'ascii'|'gitsigns' Sign preset name.
+---@param style 'ascii'|'minimal' Sign preset name.
 ---@return { add: string, change: string, delete: string, untracked: string } texts Default sign glyphs per change type.
 local function sign_texts_for_style(style)
-  if style == 'gitsigns' then
+  if style == 'minimal' then
     return { add = '┃', change = '┃', delete = '_', untracked = '┆' }
   end
   return { add = '+', change = '~', delete = '_', untracked = '?' }
@@ -14,8 +14,7 @@ end
 ---@type DarcsSignsConfig
 M.defaults = {
   enabled = true,
-  minimal = false,
-  sign_style = 'ascii',
+  sign_style = 'minimal',
   debounce_ms = 200,
   signs = {
     add = { text = '+', hl = 'DarcsSignsAdd' },
@@ -70,8 +69,8 @@ function M.resolve(user_cfg)
   local merged = deep_merge(M.defaults, user_cfg or {})
 
   local style = merged.sign_style or 'ascii'
-  if merged.minimal then
-    style = 'gitsigns'
+  if style ~= 'minimal' then
+    style = 'ascii'
   end
 
   local base_texts = sign_texts_for_style(style)

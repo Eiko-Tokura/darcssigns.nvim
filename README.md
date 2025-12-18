@@ -16,8 +16,7 @@ Use your plugin manager of choice; the plugin entrypoint is `require('darcssigns
 ```lua
 require('darcssigns').setup({
   enabled = true,
-  minimal = false, -- alias for sign_style='gitsigns'
-  sign_style = 'ascii', -- 'ascii' | 'gitsigns'
+  sign_style = 'ascii', -- 'ascii' | 'minimal'
   debounce_ms = 200,
   signs = {
     add    = { text = '+', hl = 'DarcsSignsAdd' },
@@ -46,7 +45,7 @@ require('darcssigns').setup({
 })
 ```
 
-`sign_style = 'gitsigns'` (or `minimal = true`) uses `┃`/`_` bar-style signs.
+`sign_style = 'minimal'` uses `┃`/`_` bar-style signs.
 
 Suggested mappings (defaults are **off**):
 

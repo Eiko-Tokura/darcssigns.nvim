@@ -48,13 +48,10 @@ COMMANDS                                               *darcssigns-commands*
 ==============================================================================
 CONFIG                                                     *darcssigns-config*
 
-minimal
-  Alias for `sign_style = 'gitsigns'` (bar-style `┃`/`_` signs).
-
 sign_style
   Controls the default sign characters. Supported:
     - 'ascii'
-    - 'gitsigns'
+    - 'minimal'
 
 untracked
   Controls what happens for files not tracked by darcs.
@@ -68,7 +65,6 @@ preview
 >
   require('darcssigns').setup({
     enabled = true,
-    minimal = false,
     sign_style = 'ascii',
     debounce_ms = 200,
     signs = {

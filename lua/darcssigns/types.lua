@@ -19,8 +19,7 @@
 
 ---@class DarcsSignsConfig
 ---@field enabled boolean
----@field minimal? boolean
----@field sign_style? 'ascii'|'gitsigns'
+---@field sign_style? 'ascii'|'minimal'
 ---@field debounce_ms integer
 ---@field signs { add: DarcsSignsSignConfig, change: DarcsSignsSignConfig, delete: DarcsSignsSignConfig, untracked: DarcsSignsSignConfig }
 ---@field show_deleted_anchor boolean
