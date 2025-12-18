@@ -11,10 +11,19 @@ local M = {}
 ---@param lines string[]
 ---@return string
 local function lines_to_text(lines)
-  if #lines == 0 then
+  return table.concat(lines, '\n')
+end
+
+---@param text string
+---@return string
+local function normalize_cmd_text(text)
+  if text == '' then
     return ''
   end
-  return table.concat(lines, '\n') .. '\n'
+  if text:sub(-1) == '\n' then
+    return text:sub(1, -2)
+  end
+  return text
 end
 
 ---@param bufnr integer
@@ -104,7 +113,8 @@ function M.refresh(bufnr, ns, cfg, cb)
     backend.get_recorded_contents(root, relpath, function(ok, ref_text)
       vim.schedule(function()
         if ok and ref_text then
-          local indices = vim.diff(ref_text, buf_text, {
+          local ref_text0 = normalize_cmd_text(ref_text)
+          local indices = vim.diff(ref_text0, buf_text, {
             result_type = 'indices',
             algorithm = 'myers',
           })
@@ -135,8 +145,8 @@ end
 
 ---@param bufnr integer
 ---@param ns integer
----@param cfg DarcsSignsConfig
-function M.schedule_refresh(bufnr, ns, cfg)
+---@param get_cfg fun(): DarcsSignsConfig
+function M.schedule_refresh(bufnr, ns, get_cfg)
   if not vim.api.nvim_buf_is_valid(bufnr) then
     return
   end
@@ -146,10 +156,10 @@ function M.schedule_refresh(bufnr, ns, cfg)
     s.timer = vim.uv.new_timer()
   end
   s.timer:stop()
-  s.timer:start(cfg.debounce_ms, 0, function()
+  s.timer:start(get_cfg().debounce_ms, 0, function()
     s.timer:stop()
     vim.schedule(function()
-      M.refresh(bufnr, ns, cfg)
+      M.refresh(bufnr, ns, get_cfg())
     end)
   end)
 end
@@ -165,7 +175,7 @@ function M.setup_autocmds(ns, get_cfg)
     if not s.enabled then
       return
     end
-    M.schedule_refresh(bufnr, ns, get_cfg())
+    M.schedule_refresh(bufnr, ns, get_cfg)
   end
 
   vim.api.nvim_create_autocmd({ 'BufEnter', 'BufWritePost', 'TextChanged', 'TextChangedI' }, {

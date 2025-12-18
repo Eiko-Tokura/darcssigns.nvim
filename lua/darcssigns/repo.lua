@@ -11,6 +11,20 @@ local function dirname(path)
   return vim.fs.dirname(path)
 end
 
+---@param path string
+---@return string|nil root
+function M.find_root_from_path(path)
+  if path == '' then
+    return nil
+  end
+  local markers = vim.fs.find('_darcs', { upward = true, path = path })
+  local marker = markers and markers[1] or nil
+  if not marker then
+    return nil
+  end
+  return dirname(marker)
+end
+
 ---@param bufnr integer
 ---@return string|nil root
 function M.find_root(bufnr)
@@ -18,12 +32,22 @@ function M.find_root(bufnr)
   if name == '' then
     return nil
   end
-  local markers = vim.fs.find('_darcs', { upward = true, path = name })
-  local marker = markers and markers[1] or nil
-  if not marker then
+  return M.find_root_from_path(name)
+end
+
+---@return string|nil root
+function M.find_root_from_cwd()
+  local cwd = vim.uv.cwd()
+  if not cwd or cwd == '' then
     return nil
   end
-  return dirname(marker)
+  return M.find_root_from_path(cwd)
+end
+
+---@param bufnr integer
+---@return string|nil root
+function M.find_root_for_command(bufnr)
+  return M.find_root(bufnr) or M.find_root_from_cwd()
 end
 
 ---@param root string
@@ -41,4 +65,3 @@ function M.relpath(root, abs_path)
 end
 
 return M
-

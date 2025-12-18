@@ -50,24 +50,24 @@ end, {
 
 vim.api.nvim_create_user_command('Darcs', function(opts)
   local args = opts.fargs
-  local root = require('darcssigns.repo').find_root(vim.api.nvim_get_current_buf())
+  local root = require('darcssigns.repo').find_root_for_command(vim.api.nvim_get_current_buf())
   if not root then
     vim.notify('Darcs: not in a darcs repository', vim.log.levels.WARN)
     return
   end
   local cmd = { 'darcs' }
   vim.list_extend(cmd, args)
-
-  local sub = args[1] or ''
+  local ds = require('darcssigns')
+  local decision = require('darcssigns.darcs_ui').select(ds.get_config(), args)
   local ui = require('darcssigns.ui')
 
-  if sub == 'record' then
-    ui.open_terminal_split('darcs://record', cmd, root)
+  if decision.mode == 'terminal' then
+    ui.open_terminal_split(decision.title, cmd, root)
     return
   end
 
-  if sub == 'log' then
-    local bufnr = ui.open_scratch_split('darcs://log', 'darcs')
+  if decision.mode == 'scratch' then
+    local bufnr = ui.open_scratch_split(decision.title, decision.filetype)
     ui.set_scratch_lines(bufnr, { '$ ' .. table.concat(cmd, ' '), '', '(running...)' })
     vim.system(cmd, { cwd = root, text = true }, function(obj)
       vim.schedule(function()

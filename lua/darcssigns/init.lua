@@ -1,6 +1,7 @@
 ---@mod darcssigns
 
 local config = require('darcssigns.config')
+local highlight = require('darcssigns.highlight')
 local nav = require('darcssigns.nav')
 local preview = require('darcssigns.preview')
 local state = require('darcssigns.state')
@@ -16,19 +17,10 @@ M.ns = vim.api.nvim_create_namespace('darcssigns')
 
 local did_setup = false
 
-local function define_highlights()
-  local function link(name, target)
-    vim.api.nvim_set_hl(0, name, { link = target, default = true })
-  end
-  link('DarcsSignsAdd', 'DiffAdd')
-  link('DarcsSignsChange', 'DiffChange')
-  link('DarcsSignsDelete', 'DiffDelete')
-end
-
 ---@param cfg? DarcsSignsConfig
 function M.setup(cfg)
   M.config = config.resolve(cfg)
-  define_highlights()
+  highlight.setup()
   if not did_setup then
     update.setup_autocmds(M.ns, function()
       return M.config
@@ -49,6 +41,11 @@ function M.refresh(bufnr)
   update.refresh(b, M.ns, M.config)
 end
 
+---@return DarcsSignsConfig
+function M.get_config()
+  return M.config
+end
+
 ---@param bufnr? integer
 function M.enable(bufnr)
   if not did_setup then
@@ -57,7 +54,9 @@ function M.enable(bufnr)
   local b = bufnr or vim.api.nvim_get_current_buf()
   local s = state.get(b)
   s.enabled = true
-  update.schedule_refresh(b, M.ns, M.config)
+  update.schedule_refresh(b, M.ns, function()
+    return M.config
+  end)
 end
 
 ---@param bufnr? integer

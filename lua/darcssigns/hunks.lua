@@ -2,17 +2,14 @@
 
 local M = {}
 
----@param start_a integer 0-based
+---@param start_a integer 1-based (vim.diff indices are 1-based; may be 0 for topdelete on side B)
 ---@param count_a integer
----@param start_b integer 0-based
+---@param start_b integer 1-based (may be 0 for topdelete)
 ---@param count_b integer
 ---@param buf_line_count integer
 ---@param show_deleted_anchor boolean
 ---@return DarcsSignsHunk
 local function make_hunk(start_a, count_a, start_b, count_b, buf_line_count, show_deleted_anchor)
-  local start_a_1 = start_a + 1
-  local start_b_1 = start_b + 1
-
   ---@type 'add'|'change'|'delete'
   local hunk_type
   if count_a == 0 then
@@ -23,8 +20,11 @@ local function make_hunk(start_a, count_a, start_b, count_b, buf_line_count, sho
     hunk_type = 'change'
   end
 
-  local anchor = start_b_1
+  local anchor = start_b
   if hunk_type == 'delete' then
+    if anchor == 0 then
+      anchor = 1
+    end
     if show_deleted_anchor then
       if buf_line_count <= 0 then
         anchor = 1
@@ -34,15 +34,15 @@ local function make_hunk(start_a, count_a, start_b, count_b, buf_line_count, sho
         anchor = 1
       end
     else
-      anchor = start_b_1
+      anchor = start_b
     end
   end
 
   local range_start = anchor
   local range_stop = anchor
   if count_b > 0 then
-    range_start = start_b_1
-    range_stop = start_b_1 + count_b - 1
+    range_start = start_b
+    range_stop = start_b + count_b - 1
   end
 
   return {
@@ -51,8 +51,8 @@ local function make_hunk(start_a, count_a, start_b, count_b, buf_line_count, sho
     type = hunk_type,
     count_a = count_a,
     count_b = count_b,
-    start_a = start_a_1,
-    start_b = start_b_1,
+    start_a = start_a,
+    start_b = start_b,
   }
 end
 
@@ -109,10 +109,7 @@ function M.from_unified_diff(diff_text, buf_line_count, show_deleted_anchor)
   for _, line in ipairs(vim.split(diff_text, '\n', { plain = true })) do
     local a_start, a_count, b_start, b_count = parse_hunk_header(line)
     if a_start then
-      table.insert(
-        hunks,
-        make_hunk(a_start - 1, a_count, b_start - 1, b_count, buf_line_count, show_deleted_anchor)
-      )
+      table.insert(hunks, make_hunk(a_start, a_count, b_start, b_count, buf_line_count, show_deleted_anchor))
     end
   end
   table.sort(hunks, function(a, b)

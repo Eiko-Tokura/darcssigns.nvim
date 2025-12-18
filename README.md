@@ -16,7 +16,8 @@ Use your plugin manager of choice; the plugin entrypoint is `require('darcssigns
 ```lua
 require('darcssigns').setup({
   enabled = true,
-  minimal = false,
+  minimal = false, -- alias for sign_style='gitsigns'
+  sign_style = 'ascii', -- 'ascii' | 'gitsigns'
   debounce_ms = 200,
   signs = {
     add    = { text = '+', hl = 'DarcsSignsAdd' },
@@ -29,10 +30,20 @@ require('darcssigns').setup({
     mode = 'auto', -- 'auto' | 'parse_diff' | 'pristine_diff'
     look_for_adds = false,
   },
+  darcs = {
+    ui = {
+      default = 'terminal', -- 'terminal' | 'scratch' | 'float'
+      overrides = {
+        log = 'scratch',
+        status = 'scratch',
+        whatsnew = 'scratch',
+      },
+    },
+  },
 })
 ```
 
-`minimal = true` switches the default sign characters to a thin bar style (`┃`/`▁`) to reduce visual noise (you can still override `signs` explicitly).
+`sign_style = 'gitsigns'` (or `minimal = true`) uses `┃`/`_` bar-style signs.
 
 Suggested mappings (defaults are **off**):
 
@@ -45,6 +56,6 @@ vim.keymap.set('n', '<leader>hp', require('darcssigns').preview_hunk)
 ## Commands
 
 - `:DarcsSigns toggle|enable|disable|refresh|next_hunk|prev_hunk|preview_hunk`
-- `:Darcs log` opens output in a scratch buffer.
-- `:Darcs record` opens an interactive terminal buffer.
-- `:Darcs {other args...}` shows output in a floating window.
+- `:Darcs {args...}` runs in the repo root and chooses UI via `darcs.ui` config (terminal by default).
+
+`:Darcs` uses the current buffer to detect the repo; if the current buffer has no path (e.g. `[No Name]`), it falls back to the current working directory.

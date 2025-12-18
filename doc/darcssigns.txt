@@ -30,23 +30,29 @@ COMMANDS                                               *darcssigns-commands*
   preview_hunk  Show current hunk preview in a floating window.
 
 :Darcs {args...}
-  Runs `darcs {args...}` in the repository root.
+  Runs `darcs {args...}` in the repository root. Chooses UI based on
+  `darcs.ui` config (terminal by default).
 
-  Special cases:
-    - `:Darcs log` opens output in a scratch buffer.
-    - `:Darcs record` opens an interactive terminal buffer.
+  Repo detection:
+    If the current buffer has no file path, falls back to the current working
+    directory.
 
 ==============================================================================
 CONFIG                                                     *darcssigns-config*
 
 minimal
-  When set to true, switches the default sign characters to a thin bar style
-  (`┃`/`▁`) to reduce visual noise. Explicit `signs.*.text` overrides still win.
+  Alias for `sign_style = 'gitsigns'` (bar-style `┃`/`_` signs).
+
+sign_style
+  Controls the default sign characters. Supported:
+    - 'ascii'
+    - 'gitsigns'
 
 >
   require('darcssigns').setup({
     enabled = true,
     minimal = false,
+    sign_style = 'ascii',
     debounce_ms = 200,
     signs = {
       add    = { text = '+', hl = 'DarcsSignsAdd' },
@@ -58,6 +64,16 @@ minimal
     backend = {
       mode = 'auto', -- 'auto' | 'parse_diff' | 'pristine_diff'
       look_for_adds = false,
+    },
+    darcs = {
+      ui = {
+        default = 'terminal', -- 'terminal' | 'scratch' | 'float'
+        overrides = {
+          log = 'scratch',
+          status = 'scratch',
+          whatsnew = 'scratch',
+        },
+      },
     },
   })
 <

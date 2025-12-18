@@ -2,10 +2,20 @@
 
 local M = {}
 
+---@param style 'ascii'|'gitsigns'
+---@return { add: string, change: string, delete: string }
+local function sign_texts_for_style(style)
+  if style == 'gitsigns' then
+    return { add = '┃', change = '┃', delete = '_' }
+  end
+  return { add = '+', change = '~', delete = '_' }
+end
+
 ---@type DarcsSignsConfig
 M.defaults = {
   enabled = true,
   minimal = false,
+  sign_style = 'ascii',
   debounce_ms = 200,
   signs = {
     add = { text = '+', hl = 'DarcsSignsAdd' },
@@ -17,6 +27,16 @@ M.defaults = {
   backend = {
     mode = 'auto',
     look_for_adds = false,
+  },
+  darcs = {
+    ui = {
+      default = 'terminal',
+      overrides = {
+        log = 'scratch',
+        status = 'scratch',
+        whatsnew = 'scratch',
+      },
+    },
   },
 }
 
@@ -38,21 +58,24 @@ end
 ---@param user_cfg? DarcsSignsConfig
 ---@return DarcsSignsConfig
 function M.resolve(user_cfg)
-  local out = deep_merge(M.defaults, user_cfg or {})
+  local merged = deep_merge(M.defaults, user_cfg or {})
 
-  if out.minimal then
-    local user_signs = user_cfg and user_cfg.signs or nil
-
-    local function maybe_set(kind, text)
-      if not user_signs or not user_signs[kind] or user_signs[kind].text == nil then
-        out.signs[kind].text = text
-      end
-    end
-
-    maybe_set('add', '┃')
-    maybe_set('change', '┃')
-    maybe_set('delete', '▁')
+  local style = merged.sign_style or 'ascii'
+  if merged.minimal then
+    style = 'gitsigns'
   end
+
+  local base_texts = sign_texts_for_style(style)
+
+  ---@type DarcsSignsConfig
+  local out = vim.deepcopy(merged)
+  out.sign_style = style
+
+  local user_signs = user_cfg and user_cfg.signs or nil
+
+  out.signs.add.text = (user_signs and user_signs.add and user_signs.add.text) or base_texts.add
+  out.signs.change.text = (user_signs and user_signs.change and user_signs.change.text) or base_texts.change
+  out.signs.delete.text = (user_signs and user_signs.delete and user_signs.delete.text) or base_texts.delete
 
   return out
 end
