@@ -44,7 +44,7 @@ M.defaults = {
   },
   preview = {
     ui = {
-      default = 'scratch',
+      default = 'float',
     },
   },
 }
