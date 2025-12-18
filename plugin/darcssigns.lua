@@ -91,4 +91,9 @@ vim.api.nvim_create_user_command('Darcs', function(opts)
       vim.lsp.util.open_floating_preview(lines, 'text', { border = 'rounded', focusable = true })
     end)
   end)
-end, { nargs = '*' })
+end, {
+  nargs = '*',
+  complete = function(arglead, cmdline, cursorpos)
+    return require('darcssigns.darcs_complete').complete(arglead, cmdline, cursorpos)
+  end,
+})
