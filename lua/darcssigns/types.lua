@@ -3,7 +3,7 @@
 ---@class DarcsSignsHunk
 ---@field start integer   -- inclusive, 1-based buffer line (anchor line for deletions)
 ---@field stop integer    -- inclusive, 1-based buffer line (same as start for deletions)
----@field type 'add'|'change'|'delete'|'untracked'
+---@field type 'add'|'change'|'delete'
 ---@field count_a integer -- lines removed from reference
 ---@field count_b integer -- lines added in buffer
 ---@field start_a integer -- reference start line (1-based)

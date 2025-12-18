@@ -67,23 +67,20 @@ local function classify_file(sets, relpath)
   return 'untracked'
 end
 
----@param buf_line_count integer
----@return DarcsSignsHunk[] hunks A single synthetic "untracked" hunk spanning the whole buffer.
-local function untracked_hunks(buf_line_count)
-  if buf_line_count <= 0 then
-    return {}
+---@alias DarcsSignsRenderKind 'diff'|'untracked'|'none'
+
+---@param cfg DarcsSignsConfig
+---@param status DarcsSignsFileStatus
+---@return DarcsSignsRenderKind kind Which render pipeline to use for this file.
+local function choose_render_kind(cfg, status)
+  if status ~= 'untracked' then
+    return 'diff'
   end
-  return {
-    {
-      start = 1,
-      stop = buf_line_count,
-      type = 'untracked',
-      count_a = 0,
-      count_b = buf_line_count,
-      start_a = 1,
-      start_b = 1,
-    },
-  }
+  local mode = (cfg.untracked and cfg.untracked.mode) or 'grey'
+  if mode == 'ignore' then
+    return 'none'
+  end
+  return 'untracked'
 end
 
 ---@param bufnr integer
@@ -148,10 +145,11 @@ function M.refresh(bufnr, ns, cfg, cb)
   local buf_text = lines_to_text(buf_lines)
   local buf_line_count = #buf_lines
 
-  ---@param new_hunks DarcsSignsHunk[]
+  ---@param kind DarcsSignsRenderKind
+  ---@param diff_hunks? DarcsSignsHunk[]
   ---@param ref_lines? string[]
   ---@return nil
-  local function apply_hunks(new_hunks, ref_lines)
+  local function apply_plan(kind, diff_hunks, ref_lines)
     if not vim.api.nvim_buf_is_valid(bufnr) then
       return
     end
@@ -160,10 +158,19 @@ function M.refresh(bufnr, ns, cfg, cb)
     end
     local s2 = state.get(bufnr)
     s2.tick = tick
-    s2.hunks = new_hunks
-    s2.ref_lines = ref_lines
     signs.clear(bufnr, ns)
-    signs.place(bufnr, ns, new_hunks, cfg)
+    if kind == 'diff' then
+      s2.hunks = diff_hunks or {}
+      s2.ref_lines = ref_lines
+      signs.place(bufnr, ns, s2.hunks, cfg)
+    elseif kind == 'untracked' then
+      s2.hunks = {}
+      s2.ref_lines = nil
+      signs.place_untracked(bufnr, ns, buf_line_count, cfg)
+    else
+      s2.hunks = {}
+      s2.ref_lines = nil
+    end
     if cb then
       cb()
     end
@@ -180,12 +187,7 @@ function M.refresh(bufnr, ns, cfg, cb)
       else
         local status = classify_file(sets, relpath)
         if status == 'untracked' then
-          local untracked_mode = (cfg.untracked and cfg.untracked.mode) or 'grey'
-          if untracked_mode == 'ignore' then
-            apply_hunks({}, nil)
-          else
-            apply_hunks(untracked_hunks(buf_line_count), nil)
-          end
+          apply_plan(choose_render_kind(cfg, status), nil, nil)
           return
         end
       end
@@ -194,10 +196,10 @@ function M.refresh(bufnr, ns, cfg, cb)
         backend.get_unified_diff(root, relpath, look_for_adds, function(ok, diff)
           vim.schedule(function()
             if not ok then
-              apply_hunks({}, nil)
+              apply_plan('diff', {}, nil)
               return
             end
-            apply_hunks(hunks.from_unified_diff(diff or '', buf_line_count, cfg.show_deleted_anchor), nil)
+            apply_plan('diff', hunks.from_unified_diff(diff or '', buf_line_count, cfg.show_deleted_anchor), nil)
           end)
         end)
         return
@@ -212,22 +214,22 @@ function M.refresh(bufnr, ns, cfg, cb)
               result_type = 'indices',
               algorithm = 'myers',
             })
-            apply_hunks(hunks.from_diff_indices(indices, buf_line_count, cfg.show_deleted_anchor), ref_lines)
+            apply_plan('diff', hunks.from_diff_indices(indices, buf_line_count, cfg.show_deleted_anchor), ref_lines)
             return
           end
 
           if mode == 'pristine_diff' then
-            apply_hunks({}, nil)
+            apply_plan('diff', {}, nil)
             return
           end
 
           backend.get_unified_diff(root, relpath, look_for_adds, function(ok2, diff)
             vim.schedule(function()
               if not ok2 then
-                apply_hunks({}, nil)
+                apply_plan('diff', {}, nil)
                 return
               end
-              apply_hunks(hunks.from_unified_diff(diff or '', buf_line_count, cfg.show_deleted_anchor), nil)
+              apply_plan('diff', hunks.from_unified_diff(diff or '', buf_line_count, cfg.show_deleted_anchor), nil)
             end)
           end)
         end)
