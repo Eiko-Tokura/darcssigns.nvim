@@ -37,6 +37,14 @@ COMMANDS                                               *darcssigns-commands*
     If the current buffer has no file path, falls back to the current working
     directory.
 
+  Arguments:
+    `%` expands to the current buffer file path (relative to repo root).
+    `#` expands to the alternate buffer file path (relative to repo root).
+
+                                                    *:D*
+:D {args...}
+  Alias for |:Darcs|.
+
 ==============================================================================
 CONFIG                                                     *darcssigns-config*
 

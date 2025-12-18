@@ -48,17 +48,60 @@ end, {
   end,
 })
 
-vim.api.nvim_create_user_command('Darcs', function(opts)
+---@param root string
+---@param arg string
+---@return string? out
+---@return string? err
+local function expand_darcs_arg(root, arg)
+  local repo = require('darcssigns.repo')
+  if arg == '%' then
+    local abs = vim.api.nvim_buf_get_name(0)
+    if abs == '' then
+      return nil, 'no current file for %'
+    end
+    return repo.relpath(root, abs) or abs, nil
+  end
+  if arg == '#' then
+    local alt = vim.fn.bufname('#')
+    if alt == '' then
+      return nil, 'no alternate file for #'
+    end
+    return repo.relpath(root, alt) or alt, nil
+  end
+  local expanded = vim.fn.expand(arg)
+  if expanded == '' and (arg:find('%%', 1, true) or arg:find('#', 1, true)) then
+    return nil, 'failed to expand ' .. arg
+  end
+  if expanded ~= arg then
+    local rel = repo.relpath(root, expanded)
+    if rel then
+      return rel, nil
+    end
+  end
+  return expanded, nil
+end
+
+---@param opts vim.api.keyset.user_command
+local function darcs_cmd(opts)
   local args = opts.fargs
   local root = require('darcssigns.repo').find_root_for_command(vim.api.nvim_get_current_buf())
   if not root then
     vim.notify('Darcs: not in a darcs repository', vim.log.levels.WARN)
     return
   end
+  local expanded_args = {}
+  for _, a in ipairs(args) do
+    local out, err = expand_darcs_arg(root, a)
+    if not out then
+      vim.notify('Darcs: ' .. err, vim.log.levels.ERROR)
+      return
+    end
+    expanded_args[#expanded_args + 1] = out
+  end
   local cmd = { 'darcs' }
-  vim.list_extend(cmd, args)
+  vim.list_extend(cmd, expanded_args)
   local ds = require('darcssigns')
-  local decision = require('darcssigns.darcs_ui').select(ds.get_config(), args)
+  local decision = require('darcssigns.darcs_ui').select(ds.get_config(), expanded_args)
   local ui = require('darcssigns.ui')
 
   if decision.mode == 'terminal' then
@@ -91,9 +134,21 @@ vim.api.nvim_create_user_command('Darcs', function(opts)
       vim.lsp.util.open_floating_preview(lines, 'text', { border = 'rounded', focusable = true })
     end)
   end)
-end, {
+end
+
+vim.api.nvim_create_user_command('Darcs', darcs_cmd, {
   nargs = '*',
   complete = function(arglead, cmdline, cursorpos)
     return require('darcssigns.darcs_complete').complete(arglead, cmdline, cursorpos)
+  end,
+})
+
+-- Convenience alias: `:D ...` (avoids ambiguous abbreviation errors with `:DarcsSigns`).
+vim.api.nvim_create_user_command('D', darcs_cmd, {
+  nargs = '*',
+  complete = function(arglead, cmdline, cursorpos)
+    -- Replace `D` prefix so the completion logic can reuse `:Darcs` parsing.
+    local cmdline0 = cmdline:gsub('^%s*:D', 'Darcs')
+    return require('darcssigns.darcs_complete').complete(arglead, cmdline0, cursorpos)
   end,
 })

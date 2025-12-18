@@ -60,5 +60,10 @@ vim.keymap.set('n', '<leader>hp', require('darcssigns').preview_hunk)
 
 - `:DarcsSigns toggle|enable|disable|refresh|next_hunk|prev_hunk|preview_hunk`
 - `:Darcs {args...}` runs in the repo root and chooses UI via `darcs.ui` config (terminal by default).
+- `:D {args...}` is an alias for `:Darcs`.
+
+Argument expansion:
+- `%` expands to the current buffer file (repo-relative).
+- `#` expands to the alternate buffer file (repo-relative).
 
 `:Darcs` uses the current buffer to detect the repo; if the current buffer has no path (e.g. `[No Name]`), it falls back to the current working directory.
