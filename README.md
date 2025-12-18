@@ -13,10 +13,18 @@ Use your plugin manager of choice; the plugin entrypoint is `require('darcssigns
 
 ## Setup
 
+For using default settings just call:
+
+```lua
+require('darcssigns').setup()
+```
+
+Optional settings you may want to customize:
+
 ```lua
 require('darcssigns').setup({
   enabled = true,
-  sign_style = 'ascii', -- 'ascii' | 'minimal'
+  sign_style = 'minimal', -- 'ascii' | 'minimal'
   debounce_ms = 200,
   signs = {
     add    = { text = '+', hl = 'DarcsSignsAdd' },
