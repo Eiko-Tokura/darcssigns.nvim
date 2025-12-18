@@ -19,9 +19,9 @@
 
 ---@class DarcsSignsConfig
 ---@field enabled boolean
+---@field minimal? boolean
 ---@field debounce_ms integer
 ---@field signs { add: DarcsSignsSignConfig, change: DarcsSignsSignConfig, delete: DarcsSignsSignConfig }
 ---@field show_deleted_anchor boolean
 ---@field wrap_navigation boolean
 ---@field backend DarcsSignsBackendModeConfig
-

@@ -16,6 +16,7 @@ Use your plugin manager of choice; the plugin entrypoint is `require('darcssigns
 ```lua
 require('darcssigns').setup({
   enabled = true,
+  minimal = false,
   debounce_ms = 200,
   signs = {
     add    = { text = '+', hl = 'DarcsSignsAdd' },
@@ -30,6 +31,8 @@ require('darcssigns').setup({
   },
 })
 ```
+
+`minimal = true` switches the default sign characters to a thin bar style (`┃`/`▁`) to reduce visual noise (you can still override `signs` explicitly).
 
 Suggested mappings (defaults are **off**):
 

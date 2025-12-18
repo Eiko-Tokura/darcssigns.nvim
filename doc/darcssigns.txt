@@ -36,9 +36,14 @@ COMMANDS                                               *darcssigns-commands*
 ==============================================================================
 CONFIG                                                     *darcssigns-config*
 
+minimal
+  When set to true, switches the default sign characters to a thin bar style
+  (`┃`/`▁`) to reduce visual noise. Explicit `signs.*.text` overrides still win.
+
 >
   require('darcssigns').setup({
     enabled = true,
+    minimal = false,
     debounce_ms = 200,
     signs = {
       add    = { text = '+', hl = 'DarcsSignsAdd' },
@@ -63,4 +68,3 @@ DarcsSigns defines these highlight groups (linked by default):
 - DarcsSignsDelete
 
 vim:tw=78:ft=help:norl:
-
