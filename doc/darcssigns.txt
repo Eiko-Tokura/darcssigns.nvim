@@ -48,6 +48,15 @@ sign_style
     - 'ascii'
     - 'gitsigns'
 
+untracked
+  Controls what happens for files not tracked by darcs.
+    - mode = 'grey'   show grey untracked bars on every line
+    - mode = 'ignore' disable signs for untracked files
+
+preview
+  Controls how `preview_hunk()` displays the current hunk.
+    - ui.default = 'scratch' (default) or 'float'
+
 >
   require('darcssigns').setup({
     enabled = true,
@@ -58,6 +67,7 @@ sign_style
       add    = { text = '+', hl = 'DarcsSignsAdd' },
       change = { text = '~', hl = 'DarcsSignsChange' },
       delete = { text = '_', hl = 'DarcsSignsDelete' },
+      untracked = { text = '┆', hl = 'DarcsSignsUntracked' },
     },
     show_deleted_anchor = true,
     wrap_navigation = true,
@@ -75,6 +85,8 @@ sign_style
         },
       },
     },
+    untracked = { mode = 'grey' }, -- 'grey' | 'ignore'
+    preview = { ui = { default = 'scratch' } }, -- 'scratch' | 'float'
   })
 <
 
@@ -85,5 +97,6 @@ DarcsSigns defines these highlight groups (linked by default):
 - DarcsSignsAdd
 - DarcsSignsChange
 - DarcsSignsDelete
+- DarcsSignsUntracked
 
 vim:tw=78:ft=help:norl:

@@ -84,6 +84,10 @@ function M.apply_defaults()
     'Removed',
     'DiffDelete',
   })
+
+  if not hl_has_any_color('DarcsSignsUntracked') then
+    vim.api.nvim_set_hl(0, 'DarcsSignsUntracked', { link = 'NonText', default = true })
+  end
 end
 
 function M.setup()
@@ -98,4 +102,3 @@ function M.setup()
 end
 
 return M
-

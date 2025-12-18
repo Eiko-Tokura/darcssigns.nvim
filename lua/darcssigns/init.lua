@@ -119,7 +119,7 @@ function M.preview_hunk()
   if not h then
     return
   end
-  preview.open(b, h)
+  preview.open(b, h, M.config, s.ref_lines)
 end
 
 return M

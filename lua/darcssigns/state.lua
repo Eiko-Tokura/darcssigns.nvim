@@ -7,6 +7,7 @@ local M = {}
 ---@field root? string
 ---@field relpath? string
 ---@field hunks DarcsSignsHunk[]
+---@field ref_lines? string[]
 ---@field tick integer
 ---@field timer? uv_timer_t
 
@@ -42,4 +43,3 @@ function M.clear(bufnr)
 end
 
 return M
-

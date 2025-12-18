@@ -8,6 +8,23 @@ local state = require('darcssigns.state')
 
 local M = {}
 
+---@param bufnr integer
+---@return boolean
+local function is_file_buffer(bufnr)
+  if vim.bo[bufnr].buftype ~= '' then
+    return false
+  end
+  local name = vim.api.nvim_buf_get_name(bufnr)
+  if name == '' then
+    return false
+  end
+  if name:find('://', 1, true) then
+    return false
+  end
+  local st = vim.uv.fs_stat(name)
+  return st ~= nil and st.type == 'file'
+end
+
 ---@param lines string[]
 ---@return string
 local function lines_to_text(lines)
@@ -26,6 +43,49 @@ local function normalize_cmd_text(text)
   return text
 end
 
+---@param text string
+---@return string[]
+local function text_to_lines(text)
+  if text == '' then
+    return {}
+  end
+  return vim.split(text, '\n', { plain = true })
+end
+
+---@alias DarcsSignsFileStatus 'recorded'|'pending'|'untracked'
+
+---@param sets DarcsSignsFileSets
+---@param relpath string
+---@return DarcsSignsFileStatus
+local function classify_file(sets, relpath)
+  if sets.recorded[relpath] then
+    return 'recorded'
+  end
+  if sets.tracked[relpath] then
+    return 'pending'
+  end
+  return 'untracked'
+end
+
+---@param buf_line_count integer
+---@return DarcsSignsHunk[]
+local function untracked_hunks(buf_line_count)
+  if buf_line_count <= 0 then
+    return {}
+  end
+  return {
+    {
+      start = 1,
+      stop = buf_line_count,
+      type = 'untracked',
+      count_a = 0,
+      count_b = buf_line_count,
+      start_a = 1,
+      start_b = 1,
+    },
+  }
+end
+
 ---@param bufnr integer
 ---@param ns integer
 ---@param cfg DarcsSignsConfig
@@ -39,6 +99,17 @@ function M.refresh(bufnr, ns, cfg, cb)
   if not s.enabled then
     signs.clear(bufnr, ns)
     s.hunks = {}
+    s.ref_lines = nil
+    if cb then
+      cb()
+    end
+    return
+  end
+
+  if not is_file_buffer(bufnr) then
+    signs.clear(bufnr, ns)
+    s.hunks = {}
+    s.ref_lines = nil
     if cb then
       cb()
     end
@@ -51,6 +122,7 @@ function M.refresh(bufnr, ns, cfg, cb)
     s.root = nil
     s.relpath = nil
     s.hunks = {}
+    s.ref_lines = nil
     if cb then
       cb()
     end
@@ -76,7 +148,8 @@ function M.refresh(bufnr, ns, cfg, cb)
   local buf_line_count = #buf_lines
 
   ---@param new_hunks DarcsSignsHunk[]
-  local function apply_hunks(new_hunks)
+  ---@param ref_lines? string[]
+  local function apply_hunks(new_hunks, ref_lines)
     if not vim.api.nvim_buf_is_valid(bufnr) then
       return
     end
@@ -86,6 +159,7 @@ function M.refresh(bufnr, ns, cfg, cb)
     local s2 = state.get(bufnr)
     s2.tick = tick
     s2.hunks = new_hunks
+    s2.ref_lines = ref_lines
     signs.clear(bufnr, ns)
     signs.place(bufnr, ns, new_hunks, cfg)
     if cb then
@@ -96,51 +170,69 @@ function M.refresh(bufnr, ns, cfg, cb)
   local mode = (cfg.backend and cfg.backend.mode) or 'auto'
   local look_for_adds = (cfg.backend and cfg.backend.look_for_adds) or false
 
-  if mode == 'parse_diff' then
-    backend.get_unified_diff(root, relpath, look_for_adds, function(ok, diff)
-      vim.schedule(function()
-        if not ok then
-          apply_hunks({})
+  backend.get_file_sets(root, function(ok_sets, sets, err)
+    vim.schedule(function()
+      if not ok_sets or not sets then
+        vim.notify('DarcsSigns: failed to query tracked files: ' .. tostring(err), vim.log.levels.DEBUG)
+        -- fall back to old behavior if the query fails
+      else
+        local status = classify_file(sets, relpath)
+        if status == 'untracked' then
+          local untracked_mode = (cfg.untracked and cfg.untracked.mode) or 'grey'
+          if untracked_mode == 'ignore' then
+            apply_hunks({}, nil)
+          else
+            apply_hunks(untracked_hunks(buf_line_count), nil)
+          end
           return
         end
-        apply_hunks(hunks.from_unified_diff(diff or '', buf_line_count, cfg.show_deleted_anchor))
-      end)
-    end)
-    return
-  end
+      end
 
-  local function pristine_then_maybe_fallback()
-    backend.get_recorded_contents(root, relpath, function(ok, ref_text)
-      vim.schedule(function()
-        if ok and ref_text then
-          local ref_text0 = normalize_cmd_text(ref_text)
-          local indices = vim.diff(ref_text0, buf_text, {
-            result_type = 'indices',
-            algorithm = 'myers',
-          })
-          apply_hunks(hunks.from_diff_indices(indices, buf_line_count, cfg.show_deleted_anchor))
-          return
-        end
-
-        if mode == 'pristine_diff' then
-          apply_hunks({})
-          return
-        end
-
-        backend.get_unified_diff(root, relpath, look_for_adds, function(ok2, diff)
+      if mode == 'parse_diff' then
+        backend.get_unified_diff(root, relpath, look_for_adds, function(ok, diff)
           vim.schedule(function()
-            if not ok2 then
-              apply_hunks({})
+            if not ok then
+              apply_hunks({}, nil)
               return
             end
-            apply_hunks(hunks.from_unified_diff(diff or '', buf_line_count, cfg.show_deleted_anchor))
+            apply_hunks(hunks.from_unified_diff(diff or '', buf_line_count, cfg.show_deleted_anchor), nil)
+          end)
+        end)
+        return
+      end
+
+      backend.get_recorded_contents(root, relpath, function(ok, ref_text)
+        vim.schedule(function()
+          if ok and ref_text then
+            local ref_text0 = normalize_cmd_text(ref_text)
+            local ref_lines = text_to_lines(ref_text0)
+            local indices = vim.diff(ref_text0, buf_text, {
+              result_type = 'indices',
+              algorithm = 'myers',
+            })
+            apply_hunks(hunks.from_diff_indices(indices, buf_line_count, cfg.show_deleted_anchor), ref_lines)
+            return
+          end
+
+          if mode == 'pristine_diff' then
+            apply_hunks({}, nil)
+            return
+          end
+
+          backend.get_unified_diff(root, relpath, look_for_adds, function(ok2, diff)
+            vim.schedule(function()
+              if not ok2 then
+                apply_hunks({}, nil)
+                return
+              end
+              apply_hunks(hunks.from_unified_diff(diff or '', buf_line_count, cfg.show_deleted_anchor), nil)
+            end)
           end)
         end)
       end)
     end)
-  end
+  end)
 
-  pristine_then_maybe_fallback()
 end
 
 ---@param bufnr integer

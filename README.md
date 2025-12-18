@@ -23,6 +23,7 @@ require('darcssigns').setup({
     add    = { text = '+', hl = 'DarcsSignsAdd' },
     change = { text = '~', hl = 'DarcsSignsChange' },
     delete = { text = '_', hl = 'DarcsSignsDelete' },
+    untracked = { text = '┆', hl = 'DarcsSignsUntracked' },
   },
   show_deleted_anchor = true,
   wrap_navigation = true,
@@ -40,6 +41,8 @@ require('darcssigns').setup({
       },
     },
   },
+  untracked = { mode = 'grey' }, -- 'grey' | 'ignore'
+  preview = { ui = { default = 'scratch' } }, -- 'scratch' | 'float'
 })
 ```
 

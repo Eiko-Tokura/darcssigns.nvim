@@ -22,17 +22,18 @@ function M.place(bufnr, ns, hunks, cfg)
   local sign_cfg = cfg.signs
   for _, h in ipairs(hunks) do
     local sign = sign_cfg[h.type]
-    local start0 = math.max(0, h.start - 1)
-    local stop0 = math.max(0, h.stop - 1)
-    for line0 = start0, stop0 do
-      vim.api.nvim_buf_set_extmark(bufnr, ns, line0, 0, {
-        sign_text = sign.text,
-        sign_hl_group = sign.hl,
-        priority = 10,
-      })
+    if sign then
+      local start0 = math.max(0, h.start - 1)
+      local stop0 = math.max(0, h.stop - 1)
+      for line0 = start0, stop0 do
+        vim.api.nvim_buf_set_extmark(bufnr, ns, line0, 0, {
+          sign_text = sign.text,
+          sign_hl_group = sign.hl,
+          priority = 10,
+        })
+      end
     end
   end
 end
 
 return M
-

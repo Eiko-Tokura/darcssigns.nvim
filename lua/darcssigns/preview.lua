@@ -2,41 +2,63 @@
 
 local M = {}
 
----@param bufnr integer
 ---@param hunk DarcsSignsHunk
----@return string[]
-local function preview_lines(bufnr, hunk)
-  local header = string.format(
-    '@@ -%d,%d +%d,%d @@ (%s)',
-    hunk.start_a,
-    hunk.count_a,
-    hunk.start_b,
-    hunk.count_b,
-    hunk.type
-  )
+---@return string
+local function header_line(hunk)
+  return string.format('@@ -%d,%d +%d,%d @@', hunk.start_a, hunk.count_a, hunk.start_b, hunk.count_b)
+end
 
-  if hunk.type == 'delete' and hunk.count_b == 0 then
-    return { header, '', '(deletion; anchored to buffer line ' .. tostring(hunk.start) .. ')' }
+---@param hunk DarcsSignsHunk
+---@param ref_lines string[]
+---@param buf_lines string[]
+---@return string[]
+local function render_changed_lines(hunk, ref_lines, buf_lines)
+  local out = { header_line(hunk) }
+
+  local function slice(lines, start_1, count)
+    local res = {}
+    if count <= 0 then
+      return res
+    end
+    for i = start_1, start_1 + count - 1 do
+      res[#res + 1] = lines[i] or ''
+    end
+    return res
   end
 
-  local start0 = math.max(0, hunk.start - 1)
-  local stop0 = math.max(0, hunk.stop)
-  local lines = vim.api.nvim_buf_get_lines(bufnr, start0, stop0, false)
+  local removed = slice(ref_lines, math.max(1, hunk.start_a), hunk.count_a)
+  local added = slice(buf_lines, math.max(1, hunk.start_b), hunk.count_b)
 
-  local out = { header, '' }
-  vim.list_extend(out, lines)
+  for _, l in ipairs(removed) do
+    out[#out + 1] = '-' .. l
+  end
+  for _, l in ipairs(added) do
+    out[#out + 1] = '+' .. l
+  end
+
   return out
 end
 
 ---@param bufnr integer
 ---@param hunk DarcsSignsHunk
-function M.open(bufnr, hunk)
-  local lines = preview_lines(bufnr, hunk)
-  vim.lsp.util.open_floating_preview(lines, 'diff', {
-    border = 'rounded',
-    focusable = false,
-  })
+---@param cfg DarcsSignsConfig
+---@param ref_lines? string[]
+function M.open(bufnr, hunk, cfg, ref_lines)
+  local buf_lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+  local lines = render_changed_lines(hunk, ref_lines or {}, buf_lines)
+
+  local ui_default = (((cfg.preview or {}).ui or {}).default) or 'scratch'
+  if ui_default == 'float' then
+    vim.lsp.util.open_floating_preview(lines, 'diff', {
+      border = 'rounded',
+      focusable = false,
+    })
+    return
+  end
+
+  local ui = require('darcssigns.ui')
+  local pbufnr = ui.open_scratch_split('darcssigns://hunk', 'diff')
+  ui.set_scratch_lines(pbufnr, lines)
 end
 
 return M
-

@@ -3,12 +3,12 @@
 local M = {}
 
 ---@param style 'ascii'|'gitsigns'
----@return { add: string, change: string, delete: string }
+---@return { add: string, change: string, delete: string, untracked: string }
 local function sign_texts_for_style(style)
   if style == 'gitsigns' then
-    return { add = '┃', change = '┃', delete = '_' }
+    return { add = '┃', change = '┃', delete = '_', untracked = '┆' }
   end
-  return { add = '+', change = '~', delete = '_' }
+  return { add = '+', change = '~', delete = '_', untracked = '?' }
 end
 
 ---@type DarcsSignsConfig
@@ -21,6 +21,7 @@ M.defaults = {
     add = { text = '+', hl = 'DarcsSignsAdd' },
     change = { text = '~', hl = 'DarcsSignsChange' },
     delete = { text = '_', hl = 'DarcsSignsDelete' },
+    untracked = { text = '┆', hl = 'DarcsSignsUntracked' },
   },
   show_deleted_anchor = true,
   wrap_navigation = true,
@@ -36,6 +37,14 @@ M.defaults = {
         status = 'scratch',
         whatsnew = 'scratch',
       },
+    },
+  },
+  untracked = {
+    mode = 'grey',
+  },
+  preview = {
+    ui = {
+      default = 'scratch',
     },
   },
 }
@@ -76,6 +85,7 @@ function M.resolve(user_cfg)
   out.signs.add.text = (user_signs and user_signs.add and user_signs.add.text) or base_texts.add
   out.signs.change.text = (user_signs and user_signs.change and user_signs.change.text) or base_texts.change
   out.signs.delete.text = (user_signs and user_signs.delete and user_signs.delete.text) or base_texts.delete
+  out.signs.untracked.text = (user_signs and user_signs.untracked and user_signs.untracked.text) or base_texts.untracked
 
   return out
 end

@@ -2,7 +2,7 @@
 
 local M = {}
 
----@param start_a integer 1-based (vim.diff indices are 1-based; may be 0 for topdelete on side B)
+---@param start_a integer 1-based (vim.diff indices are 1-based)
 ---@param count_a integer
 ---@param start_b integer 1-based (may be 0 for topdelete)
 ---@param count_b integer
