@@ -147,8 +147,6 @@ vim.api.nvim_create_user_command('Darcs', darcs_cmd, {
 vim.api.nvim_create_user_command('D', darcs_cmd, {
   nargs = '*',
   complete = function(arglead, cmdline, cursorpos)
-    -- Replace `D` prefix so the completion logic can reuse `:Darcs` parsing.
-    local cmdline0 = cmdline:gsub('^%s*:D', 'Darcs')
-    return require('darcssigns.darcs_complete').complete(arglead, cmdline0, cursorpos)
+    return require('darcssigns.darcs_complete').complete(arglead, cmdline, cursorpos)
   end,
 })

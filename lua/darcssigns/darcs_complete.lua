@@ -95,7 +95,7 @@ local function parse_cmdline_args(cmdline)
   if first:sub(1, 1) == ':' then
     first = first:sub(2)
   end
-  if first == 'Darcs' then
+  if first == 'Darcs' or first == 'D' then
     table.remove(words, 1)
   end
   return words, ends_with_space
