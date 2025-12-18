@@ -30,8 +30,11 @@ COMMANDS                                               *darcssigns-commands*
   preview_hunk  Show current hunk preview in a floating window.
 
 :Darcs {args...}
-  Runs `darcs {args...}` in the repository root and shows output in a floating
-  window.
+  Runs `darcs {args...}` in the repository root.
+
+  Special cases:
+    - `:Darcs log` opens output in a scratch buffer.
+    - `:Darcs record` opens an interactive terminal buffer.
 
 ==============================================================================
 CONFIG                                                     *darcssigns-config*

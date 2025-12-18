@@ -57,6 +57,30 @@ vim.api.nvim_create_user_command('Darcs', function(opts)
   end
   local cmd = { 'darcs' }
   vim.list_extend(cmd, args)
+
+  local sub = args[1] or ''
+  local ui = require('darcssigns.ui')
+
+  if sub == 'record' then
+    ui.open_terminal_split('darcs://record', cmd, root)
+    return
+  end
+
+  if sub == 'log' then
+    local bufnr = ui.open_scratch_split('darcs://log', 'darcs')
+    ui.set_scratch_lines(bufnr, { '$ ' .. table.concat(cmd, ' '), '', '(running...)' })
+    vim.system(cmd, { cwd = root, text = true }, function(obj)
+      vim.schedule(function()
+        local out = (obj.stdout or '') .. (obj.stderr or '')
+        if out == '' then
+          out = ('(darcs exited with code %d)'):format(obj.code)
+        end
+        ui.set_scratch_lines(bufnr, vim.split(out, '\n', { plain = true }))
+      end)
+    end)
+    return
+  end
+
   vim.system(cmd, { cwd = root, text = true }, function(obj)
     vim.schedule(function()
       local out = (obj.stdout or '') .. (obj.stderr or '')
@@ -68,4 +92,3 @@ vim.api.nvim_create_user_command('Darcs', function(opts)
     end)
   end)
 end, { nargs = '*' })
-

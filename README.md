@@ -45,5 +45,6 @@ vim.keymap.set('n', '<leader>hp', require('darcssigns').preview_hunk)
 ## Commands
 
 - `:DarcsSigns toggle|enable|disable|refresh|next_hunk|prev_hunk|preview_hunk`
-- `:Darcs {args...}` runs `darcs` from the repo root and shows output in a floating window.
-
+- `:Darcs log` opens output in a scratch buffer.
+- `:Darcs record` opens an interactive terminal buffer.
+- `:Darcs {other args...}` shows output in a floating window.
