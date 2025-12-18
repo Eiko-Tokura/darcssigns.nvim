@@ -15,7 +15,7 @@ local M = {}
 local state = {}
 
 ---@param bufnr integer
----@return DarcsSignsBufState
+---@return DarcsSignsBufState s Per-buffer mutable runtime state (created if missing).
 function M.get(bufnr)
   local s = state[bufnr]
   if s then
@@ -27,6 +27,7 @@ function M.get(bufnr)
 end
 
 ---@param bufnr integer
+---@return nil
 function M.clear(bufnr)
   local s = state[bufnr]
   if not s then

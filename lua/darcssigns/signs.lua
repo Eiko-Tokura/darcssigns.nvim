@@ -3,7 +3,7 @@
 local M = {}
 
 ---@param bufnr integer
----@param ns integer
+---@param ns integer Extmark namespace id.
 function M.clear(bufnr, ns)
   if not vim.api.nvim_buf_is_valid(bufnr) then
     return
@@ -12,9 +12,9 @@ function M.clear(bufnr, ns)
 end
 
 ---@param bufnr integer
----@param ns integer
----@param hunks DarcsSignsHunk[]
----@param cfg DarcsSignsConfig
+---@param ns integer Extmark namespace id.
+---@param hunks DarcsSignsHunk[] Hunks to render (in buffer coordinates).
+---@param cfg DarcsSignsConfig Resolved plugin configuration.
 function M.place(bufnr, ns, hunks, cfg)
   if not vim.api.nvim_buf_is_valid(bufnr) then
     return

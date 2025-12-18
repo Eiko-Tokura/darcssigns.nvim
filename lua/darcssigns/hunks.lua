@@ -3,12 +3,12 @@
 local M = {}
 
 ---@param start_a integer 1-based (vim.diff indices are 1-based)
----@param count_a integer
+---@param count_a integer Number of lines removed from reference text.
 ---@param start_b integer 1-based (may be 0 for topdelete)
----@param count_b integer
----@param buf_line_count integer
----@param show_deleted_anchor boolean
----@return DarcsSignsHunk
+---@param count_b integer Number of lines added in buffer text.
+---@param buf_line_count integer Current buffer line count (for clamping anchors).
+---@param show_deleted_anchor boolean If true, clamp delete hunks to a valid anchor line in the buffer.
+---@return DarcsSignsHunk hunk Normalized hunk in buffer coordinates (1-based).
 local function make_hunk(start_a, count_a, start_b, count_b, buf_line_count, show_deleted_anchor)
   ---@type 'add'|'change'|'delete'
   local hunk_type
@@ -57,9 +57,9 @@ local function make_hunk(start_a, count_a, start_b, count_b, buf_line_count, sho
 end
 
 ---@param indices integer[][]
----@param buf_line_count integer
----@param show_deleted_anchor boolean
----@return DarcsSignsHunk[]
+---@param buf_line_count integer Current buffer line count (for clamping anchors).
+---@param show_deleted_anchor boolean If true, clamp delete hunks to a valid anchor line in the buffer.
+---@return DarcsSignsHunk[] hunks Hunks sorted by start line.
 function M.from_diff_indices(indices, buf_line_count, show_deleted_anchor)
   ---@type DarcsSignsHunk[]
   local hunks = {}
@@ -80,7 +80,10 @@ function M.from_diff_indices(indices, buf_line_count, show_deleted_anchor)
 end
 
 ---@param line string
----@return integer? a_start, integer? a_count, integer? b_start, integer? b_count
+---@return integer? a_start Reference hunk start line (1-based).
+---@return integer? a_count Reference hunk line count.
+---@return integer? b_start Buffer hunk start line (1-based).
+---@return integer? b_count Buffer hunk line count.
 local function parse_hunk_header(line)
   local a_start, a_count, b_start, b_count =
     line:match('^@@%s%-(%d+),?(%d*)%s%+(%d+),?(%d*)%s@@')
@@ -97,9 +100,9 @@ local function parse_hunk_header(line)
 end
 
 ---@param diff_text string
----@param buf_line_count integer
----@param show_deleted_anchor boolean
----@return DarcsSignsHunk[]
+---@param buf_line_count integer Current buffer line count (for clamping anchors).
+---@param show_deleted_anchor boolean If true, clamp delete hunks to a valid anchor line in the buffer.
+---@return DarcsSignsHunk[] hunks Parsed hunks sorted by start line (buffer side).
 function M.from_unified_diff(diff_text, buf_line_count, show_deleted_anchor)
   ---@type DarcsSignsHunk[]
   local hunks = {}

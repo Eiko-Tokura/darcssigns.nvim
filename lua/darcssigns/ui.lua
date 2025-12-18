@@ -4,8 +4,8 @@ local M = {}
 
 ---@param title string
 ---@param filetype string
----@return integer bufnr
----@return integer winid
+---@return integer bufnr New scratch buffer number.
+---@return integer winid Window id of the created split.
 function M.open_scratch_split(title, filetype)
   vim.cmd('botright new')
   local winid = vim.api.nvim_get_current_win()
@@ -25,6 +25,7 @@ end
 
 ---@param bufnr integer
 ---@param lines string[]
+---@return nil
 function M.set_scratch_lines(bufnr, lines)
   if not vim.api.nvim_buf_is_valid(bufnr) then
     return
@@ -39,8 +40,8 @@ end
 ---@param title string
 ---@param cmd string[]
 ---@param cwd string
----@return integer bufnr
----@return integer winid
+---@return integer bufnr Terminal buffer number.
+---@return integer winid Window id of the created split.
 function M.open_terminal_split(title, cmd, cwd)
   vim.cmd('botright new')
   local winid = vim.api.nvim_get_current_win()
@@ -57,4 +58,3 @@ function M.open_terminal_split(title, cmd, cwd)
 end
 
 return M
-

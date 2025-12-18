@@ -3,7 +3,7 @@
 local M = {}
 
 ---@param hunk DarcsSignsHunk
----@return string
+---@return string header Unified diff-style header for the hunk.
 local function header_line(hunk)
   return string.format('@@ -%d,%d +%d,%d @@', hunk.start_a, hunk.count_a, hunk.start_b, hunk.count_b)
 end
@@ -11,7 +11,7 @@ end
 ---@param hunk DarcsSignsHunk
 ---@param ref_lines string[]
 ---@param buf_lines string[]
----@return string[]
+---@return string[] lines Rendered hunk as `-` (recorded) and `+` (buffer) lines, without context.
 local function render_changed_lines(hunk, ref_lines, buf_lines)
   local out = { header_line(hunk) }
 
@@ -43,6 +43,7 @@ end
 ---@param hunk DarcsSignsHunk
 ---@param cfg DarcsSignsConfig
 ---@param ref_lines? string[]
+---@return nil
 function M.open(bufnr, hunk, cfg, ref_lines)
   local buf_lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
   local lines = render_changed_lines(hunk, ref_lines or {}, buf_lines)

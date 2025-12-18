@@ -10,7 +10,7 @@ local M = {}
 ---@field filetype string
 
 ---@param sub string
----@return boolean
+---@return boolean interactive True if this subcommand likely requires interactive stdin/tty.
 local function is_interactive(sub)
   return sub == 'record'
     or sub == 'amend-record'
@@ -24,7 +24,7 @@ end
 
 ---@param cfg DarcsSignsConfig
 ---@param args string[]
----@return DarcsSignsDarcsUiDecision
+---@return DarcsSignsDarcsUiDecision decision UI decision derived from config + darcs subcommand.
 function M.select(cfg, args)
   local sub = args[1] or ''
   local ui = (cfg.darcs and cfg.darcs.ui) or {}
@@ -46,4 +46,3 @@ function M.select(cfg, args)
 end
 
 return M
-

@@ -2,9 +2,9 @@
 
 local M = {}
 
----@param hunks DarcsSignsHunk[]
----@param cur integer
----@return DarcsSignsHunk|nil
+---@param hunks DarcsSignsHunk[] Hunks sorted by start line.
+---@param cur integer Current cursor line (1-based).
+---@return DarcsSignsHunk|nil hunk Hunk containing `cur` (inclusive), if any.
 function M.current_hunk(hunks, cur)
   for _, h in ipairs(hunks) do
     if h.start <= cur and cur <= h.stop then
@@ -14,10 +14,10 @@ function M.current_hunk(hunks, cur)
   return nil
 end
 
----@param hunks DarcsSignsHunk[]
----@param cur integer
----@param wrap boolean
----@return integer|nil
+---@param hunks DarcsSignsHunk[] Hunks sorted by start line.
+---@param cur integer Current cursor line (1-based).
+---@param wrap boolean Whether to wrap to the first hunk when none is after `cur`.
+---@return integer|nil line Target line to jump to (1-based), or nil if none.
 function M.next_hunk_line(hunks, cur, wrap)
   local best
   for _, h in ipairs(hunks) do
@@ -34,10 +34,10 @@ function M.next_hunk_line(hunks, cur, wrap)
   return nil
 end
 
----@param hunks DarcsSignsHunk[]
----@param cur integer
----@param wrap boolean
----@return integer|nil
+---@param hunks DarcsSignsHunk[] Hunks sorted by start line.
+---@param cur integer Current cursor line (1-based).
+---@param wrap boolean Whether to wrap to the last hunk when none is before `cur`.
+---@return integer|nil line Target line to jump to (1-based), or nil if none.
 function M.prev_hunk_line(hunks, cur, wrap)
   local best
   for _, h in ipairs(hunks) do
@@ -55,4 +55,3 @@ function M.prev_hunk_line(hunks, cur, wrap)
 end
 
 return M
-

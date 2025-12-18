@@ -3,7 +3,7 @@
 local M = {}
 
 ---@param name string
----@return boolean
+---@return boolean has_color True if the highlight group resolves to any concrete color attribute.
 local function hl_has_any_color(name)
   local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = name, link = true })
   if not ok then
@@ -19,7 +19,7 @@ end
 
 ---@param name string
 ---@param fallbacks string[]
----@return integer? fg
+---@return integer? fg Foreground color (RGB int) derived from the first available fallback highlight.
 local function derive_fg(name, fallbacks)
   for _, fb in ipairs(fallbacks) do
     local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = fb, link = true })
@@ -37,6 +37,7 @@ end
 
 ---@param group string
 ---@param fallbacks string[]
+---@return nil
 local function define_gutter_hl(group, fallbacks)
   if hl_has_any_color(group) then
     return
@@ -55,6 +56,7 @@ local function define_gutter_hl(group, fallbacks)
   end
 end
 
+---@return nil
 function M.apply_defaults()
   -- Prefer existing gitsigns/gitgutter/signify gutter colors if present, but
   -- ensure we avoid background-heavy Diff* groups by extracting a foreground.
@@ -90,6 +92,7 @@ function M.apply_defaults()
   end
 end
 
+---@return nil
 function M.setup()
   M.apply_defaults()
   local group = vim.api.nvim_create_augroup('DarcsSignsHighlights', { clear = true })

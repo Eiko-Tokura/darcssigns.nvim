@@ -9,7 +9,7 @@ local state = require('darcssigns.state')
 local M = {}
 
 ---@param bufnr integer
----@return boolean
+---@return boolean ok True if this buffer represents a real on-disk file we should attach to.
 local function is_file_buffer(bufnr)
   if vim.bo[bufnr].buftype ~= '' then
     return false
@@ -26,13 +26,13 @@ local function is_file_buffer(bufnr)
 end
 
 ---@param lines string[]
----@return string
+---@return string text Buffer contents as a single string separated by `\n` (no trailing newline).
 local function lines_to_text(lines)
   return table.concat(lines, '\n')
 end
 
 ---@param text string
----@return string
+---@return string normalized Command output normalized for `vim.diff` (strips trailing newline if present).
 local function normalize_cmd_text(text)
   if text == '' then
     return ''
@@ -44,7 +44,7 @@ local function normalize_cmd_text(text)
 end
 
 ---@param text string
----@return string[]
+---@return string[] lines Lines split on `\n` (no trailing empty line implied).
 local function text_to_lines(text)
   if text == '' then
     return {}
@@ -56,7 +56,7 @@ end
 
 ---@param sets DarcsSignsFileSets
 ---@param relpath string
----@return DarcsSignsFileStatus
+---@return DarcsSignsFileStatus status File classification based on darcs tracked file sets.
 local function classify_file(sets, relpath)
   if sets.recorded[relpath] then
     return 'recorded'
@@ -68,7 +68,7 @@ local function classify_file(sets, relpath)
 end
 
 ---@param buf_line_count integer
----@return DarcsSignsHunk[]
+---@return DarcsSignsHunk[] hunks A single synthetic "untracked" hunk spanning the whole buffer.
 local function untracked_hunks(buf_line_count)
   if buf_line_count <= 0 then
     return {}
@@ -90,6 +90,7 @@ end
 ---@param ns integer
 ---@param cfg DarcsSignsConfig
 ---@param cb? fun()
+---@return nil
 function M.refresh(bufnr, ns, cfg, cb)
   if not vim.api.nvim_buf_is_valid(bufnr) then
     return
@@ -149,6 +150,7 @@ function M.refresh(bufnr, ns, cfg, cb)
 
   ---@param new_hunks DarcsSignsHunk[]
   ---@param ref_lines? string[]
+  ---@return nil
   local function apply_hunks(new_hunks, ref_lines)
     if not vim.api.nvim_buf_is_valid(bufnr) then
       return
@@ -238,6 +240,7 @@ end
 ---@param bufnr integer
 ---@param ns integer
 ---@param get_cfg fun(): DarcsSignsConfig
+---@return nil
 function M.schedule_refresh(bufnr, ns, get_cfg)
   if not vim.api.nvim_buf_is_valid(bufnr) then
     return
@@ -258,6 +261,7 @@ end
 
 ---@param ns integer
 ---@param get_cfg fun(): DarcsSignsConfig
+---@return nil
 function M.setup_autocmds(ns, get_cfg)
   local group = vim.api.nvim_create_augroup('DarcsSigns', { clear = true })
 

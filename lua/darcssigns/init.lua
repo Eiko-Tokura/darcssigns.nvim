@@ -18,6 +18,7 @@ M.ns = vim.api.nvim_create_namespace('darcssigns')
 local did_setup = false
 
 ---@param cfg? DarcsSignsConfig
+---@return nil
 function M.setup(cfg)
   M.config = config.resolve(cfg)
   highlight.setup()
@@ -33,6 +34,7 @@ function M.setup(cfg)
 end
 
 ---@param bufnr? integer
+---@return nil
 function M.refresh(bufnr)
   if not did_setup then
     M.setup(nil)
@@ -47,6 +49,7 @@ function M.get_config()
 end
 
 ---@param bufnr? integer
+---@return nil
 function M.enable(bufnr)
   if not did_setup then
     M.setup(nil)
@@ -60,6 +63,7 @@ function M.enable(bufnr)
 end
 
 ---@param bufnr? integer
+---@return nil
 function M.disable(bufnr)
   if not did_setup then
     M.setup(nil)
@@ -72,6 +76,7 @@ function M.disable(bufnr)
 end
 
 ---@param bufnr? integer
+---@return nil
 function M.toggle(bufnr)
   local b = bufnr or vim.api.nvim_get_current_buf()
   local s = state.get(b)
@@ -82,6 +87,7 @@ function M.toggle(bufnr)
   end
 end
 
+---@return nil
 function M.next_hunk()
   local b = vim.api.nvim_get_current_buf()
   local s = state.get(b)
@@ -93,6 +99,7 @@ function M.next_hunk()
   vim.api.nvim_win_set_cursor(0, { line, 0 })
 end
 
+---@return nil
 function M.prev_hunk()
   local b = vim.api.nvim_get_current_buf()
   local s = state.get(b)
@@ -104,6 +111,7 @@ function M.prev_hunk()
   vim.api.nvim_win_set_cursor(0, { line, 0 })
 end
 
+---@return nil
 function M.preview_hunk()
   local b = vim.api.nvim_get_current_buf()
   local s = state.get(b)

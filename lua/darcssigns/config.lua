@@ -2,8 +2,8 @@
 
 local M = {}
 
----@param style 'ascii'|'gitsigns'
----@return { add: string, change: string, delete: string, untracked: string }
+---@param style 'ascii'|'gitsigns' Sign preset name.
+---@return { add: string, change: string, delete: string, untracked: string } texts Default sign glyphs per change type.
 local function sign_texts_for_style(style)
   if style == 'gitsigns' then
     return { add = '┃', change = '┃', delete = '_', untracked = '┆' }
@@ -49,9 +49,9 @@ M.defaults = {
   },
 }
 
----@param a table
----@param b table
----@return table
+---@param a table Base table (treated as immutable).
+---@param b table Overlay table (treated as immutable).
+---@return table merged Deep-merged result (new table).
 local function deep_merge(a, b)
   local out = vim.deepcopy(a)
   for k, v in pairs(b or {}) do
@@ -64,8 +64,8 @@ local function deep_merge(a, b)
   return out
 end
 
----@param user_cfg? DarcsSignsConfig
----@return DarcsSignsConfig
+---@param user_cfg? DarcsSignsConfig User-provided config (not mutated).
+---@return DarcsSignsConfig resolved Fully-resolved config (new table).
 function M.resolve(user_cfg)
   local merged = deep_merge(M.defaults, user_cfg or {})
 

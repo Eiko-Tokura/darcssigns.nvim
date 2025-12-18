@@ -8,8 +8,8 @@ local M = {}
 ---@field stdout string
 ---@field stderr string
 
----@param relpath string
----@return string
+---@param relpath string Repository-relative path as returned by `vim.fs.relpath` (may include leading `./` depending on darcs output).
+---@return string normalized Repository-relative path without leading `./`.
 local function normalize_relpath(relpath)
   if relpath:sub(1, 2) == './' then
     return relpath:sub(3)
@@ -19,7 +19,7 @@ end
 
 ---@param cmd string[]
 ---@param cwd string
----@param cb fun(res: DarcsSignsCmdResult)
+---@param cb fun(res: DarcsSignsCmdResult) Callback with exit code + stdout/stderr.
 local function run_cmd(cmd, cwd, cb)
   vim.system(cmd, { cwd = cwd, text = true }, function(obj)
     cb({
@@ -40,8 +40,8 @@ local filesets_cache = {}
 
 local CACHE_MS = 2000
 
----@param text string
----@return table<string,true>
+---@param text string NUL-separated path output from `darcs show files --null`.
+---@return table<string,true> set Set of normalized repo-relative paths.
 local function parse_null_paths(text)
   ---@type table<string,true>
   local set = {}
@@ -58,7 +58,7 @@ local function parse_null_paths(text)
 end
 
 ---@param root string
----@param cb fun(ok: boolean, sets?: DarcsSignsFileSets, err?: string)
+---@param cb fun(ok: boolean, sets?: DarcsSignsFileSets, err?: string) Callback with file sets for the repo.
 function M.get_file_sets(root, cb)
   local now = vim.uv.now()
   local cached = filesets_cache[root]
@@ -88,7 +88,7 @@ end
 
 ---@param root string
 ---@param relpath string
----@param cb fun(ok: boolean, text?: string, err?: string)
+---@param cb fun(ok: boolean, text?: string, err?: string) Callback with recorded file contents (or error).
 function M.get_recorded_contents(root, relpath, cb)
   run_cmd({ 'darcs', 'show', 'contents', '--quiet', relpath }, root, function(res)
     if res.ok then
@@ -102,7 +102,7 @@ end
 ---@param root string
 ---@param relpath string
 ---@param look_for_adds boolean
----@param cb fun(ok: boolean, diff?: string, err?: string)
+---@param cb fun(ok: boolean, diff?: string, err?: string) Callback with unified diff text (or error).
 function M.get_unified_diff(root, relpath, look_for_adds, cb)
   local cmd = { 'darcs', 'diff', '--unified', '--quiet' }
   if look_for_adds then
