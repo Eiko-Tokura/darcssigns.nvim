@@ -1,6 +1,24 @@
 # DarcsSigns.nvim
 
-Neovim plugin that shows Darcs working tree changes in the sign column (via extmarks) and provides basic hunk navigation + preview.
+**DarcsSigns.nvim** is a Neovim plugin that brings the power of the Darcs *Theory of Patches* to your editor. It displays working tree changes in the sign column (via extmarks) and provides seamless hunk navigation and previewing.
+
+Think of it as `gitsigns.nvim`, but for Darcs!
+
+## Git already won... Why Darcs anyway?
+
+In case you don't know about Darcs, here's a quick primer:
+
+If you are coming from Git, you are used to thinking of history as a **rigid graph of snapshots**. If you want to move a commit, you have to rewrite history, change hashes, and carefully manage a Directed Acyclic Graph (DAG).
+
+Darcs takes a radically different approach based on the **Theory of Patches**:
+
+* **A "Bag" of Patches:** Darcs views your repository as an **unordered set** of patches rather than a linear tree.
+
+* **True Cherry-Picking:** Because patches are commutative ($A + B = B + A$), you can pull *specific* changes from a friend's repo without needing to pull their entire history or deal with *complex rebasing*.
+
+* **Interactive by Design:** Darcs is famous for its interactive interface. It asks you exactly what you want to record or pull, giving you granular control over your code. This also makes it **easier to learn for beginners** (yes it's easier than git), and easier to use.
+
+We still want to use Darcs because it removes the "Git Anxiety" of managing branches and complex histories, letting you focus on simply sharing code.
 
 ## Requirements
 
