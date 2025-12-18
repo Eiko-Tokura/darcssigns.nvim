@@ -1,0 +1,66 @@
+*darcssigns.txt*  DarcsSigns.nvim
+
+DarcsSigns shows Darcs working tree changes in the sign column (via extmarks).
+
+Requires:
+- Neovim 0.10+
+- darcs in $PATH
+
+==============================================================================
+SETUP                                                     *darcssigns-setup*
+
+Enable by calling:
+>
+  require('darcssigns').setup()
+<
+
+Configuration keys are documented in |darcssigns-config|.
+
+==============================================================================
+COMMANDS                                               *darcssigns-commands*
+
+                                                *:DarcsSigns* *:Darcs*
+:DarcsSigns [subcommand]
+  toggle        Enable/disable for the current buffer.
+  enable        Enable for the current buffer.
+  disable       Disable for the current buffer.
+  refresh       Recompute hunks and redraw signs.
+  next_hunk     Jump to next hunk.
+  prev_hunk     Jump to previous hunk.
+  preview_hunk  Show current hunk preview in a floating window.
+
+:Darcs {args...}
+  Runs `darcs {args...}` in the repository root and shows output in a floating
+  window.
+
+==============================================================================
+CONFIG                                                     *darcssigns-config*
+
+>
+  require('darcssigns').setup({
+    enabled = true,
+    debounce_ms = 200,
+    signs = {
+      add    = { text = '+', hl = 'DarcsSignsAdd' },
+      change = { text = '~', hl = 'DarcsSignsChange' },
+      delete = { text = '_', hl = 'DarcsSignsDelete' },
+    },
+    show_deleted_anchor = true,
+    wrap_navigation = true,
+    backend = {
+      mode = 'auto', -- 'auto' | 'parse_diff' | 'pristine_diff'
+      look_for_adds = false,
+    },
+  })
+<
+
+==============================================================================
+HIGHLIGHTS                                           *darcssigns-highlights*
+
+DarcsSigns defines these highlight groups (linked by default):
+- DarcsSignsAdd
+- DarcsSignsChange
+- DarcsSignsDelete
+
+vim:tw=78:ft=help:norl:
+
