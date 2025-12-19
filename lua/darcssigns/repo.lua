@@ -3,26 +3,32 @@
 local M = {}
 
 ---@param path string
----@return string|nil dir Directory name, or nil for empty input.
-local function dirname(path)
-  if path == '' then
-    return nil
-  end
-  return vim.fs.dirname(path)
-end
-
----@param path string
 ---@return string|nil root Darcs repo root directory (directory containing `_darcs/`), if found.
 function M.find_root_from_path(path)
   if path == '' then
     return nil
   end
-  local markers = vim.fs.find('_darcs', { upward = true, path = path })
-  local marker = markers and markers[1] or nil
-  if not marker then
-    return nil
+  local start = path
+  local st = vim.uv.fs_stat(start)
+  if st and st.type == 'file' then
+    start = vim.fs.dirname(start)
   end
-  return dirname(marker)
+
+  local dir = start
+  while dir and dir ~= '' do
+    local candidate = dir .. '/_darcs'
+    local cst = vim.uv.fs_stat(candidate)
+    if cst and cst.type == 'directory' then
+      return dir
+    end
+    local parent = vim.fs.dirname(dir)
+    if not parent or parent == dir then
+      break
+    end
+    dir = parent
+  end
+
+  return nil
 end
 
 ---@param bufnr integer

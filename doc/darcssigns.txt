@@ -36,6 +36,7 @@ COMMANDS                                               *darcssigns-commands*
   Repo detection:
     If the current buffer has no file path, falls back to the current working
     directory.
+    `initialize`, `help`, and `clone` also work outside a repository.
 
   Arguments:
     `%` expands to the current buffer file path (relative to repo root).

@@ -52,7 +52,7 @@ end, {
 ---@param arg string
 ---@return string? out
 ---@return string? err
-local function expand_darcs_arg(root, arg)
+local function expand_repo_arg(root, arg)
   local repo = require('darcssigns.repo')
   if arg == '%' then
     local abs = vim.api.nvim_buf_get_name(0)
@@ -81,17 +81,48 @@ local function expand_darcs_arg(root, arg)
   return expanded, nil
 end
 
+---@param arg string
+---@return string? out
+---@return string? err
+local function expand_nonrepo_arg(arg)
+  if arg == '%' then
+    local abs = vim.api.nvim_buf_get_name(0)
+    if abs == '' then
+      return nil, 'no current file for %'
+    end
+    return abs, nil
+  end
+  if arg == '#' then
+    local alt = vim.fn.bufname('#')
+    if alt == '' then
+      return nil, 'no alternate file for #'
+    end
+    return alt, nil
+  end
+  local expanded = vim.fn.expand(arg)
+  if expanded == '' and (arg:find('%%', 1, true) or arg:find('#', 1, true)) then
+    return nil, 'failed to expand ' .. arg
+  end
+  return expanded, nil
+end
+
 ---@param opts vim.api.keyset.user_command
 local function darcs_cmd(opts)
   local args = opts.fargs
-  local root = require('darcssigns.repo').find_root_for_command(vim.api.nvim_get_current_buf())
-  if not root then
+  local bufnr = vim.api.nvim_get_current_buf()
+  local ctx = require('darcssigns.darcs_context').select(args, bufnr)
+  if ctx.needs_repo and not ctx.root then
     vim.notify('Darcs: not in a darcs repository', vim.log.levels.WARN)
     return
   end
   local expanded_args = {}
   for _, a in ipairs(args) do
-    local out, err = expand_darcs_arg(root, a)
+    local out, err
+    if ctx.root then
+      out, err = expand_repo_arg(ctx.root, a)
+    else
+      out, err = expand_nonrepo_arg(a)
+    end
     if not out then
       vim.notify('Darcs: ' .. err, vim.log.levels.ERROR)
       return
@@ -105,14 +136,14 @@ local function darcs_cmd(opts)
   local ui = require('darcssigns.ui')
 
   if decision.mode == 'terminal' then
-    ui.open_terminal_split(decision.title, cmd, root)
+    ui.open_terminal_split(decision.title, cmd, ctx.cwd)
     return
   end
 
   if decision.mode == 'scratch' then
     local bufnr = ui.open_scratch_split(decision.title, decision.filetype)
     ui.set_scratch_lines(bufnr, { '$ ' .. table.concat(cmd, ' '), '', '(running...)' })
-    vim.system(cmd, { cwd = root, text = true }, function(obj)
+    vim.system(cmd, { cwd = ctx.cwd, text = true }, function(obj)
       vim.schedule(function()
         local out = (obj.stdout or '') .. (obj.stderr or '')
         if out == '' then
@@ -124,7 +155,7 @@ local function darcs_cmd(opts)
     return
   end
 
-  vim.system(cmd, { cwd = root, text = true }, function(obj)
+  vim.system(cmd, { cwd = ctx.cwd, text = true }, function(obj)
     vim.schedule(function()
       local out = (obj.stdout or '') .. (obj.stderr or '')
       if out == '' then

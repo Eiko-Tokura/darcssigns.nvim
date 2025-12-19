@@ -93,6 +93,8 @@ Argument expansion:
 
 `:Darcs` uses the current buffer to detect the repo; if the current buffer has no path (e.g. `[No Name]`), it falls back to the current working directory.
 
+`:Darcs initialize` / `:D initialize` works outside a repository (runs in the current working directory).
+
 ## Darcs repo address
 
 [https://hub.darcs.net/eiko/darcssigns.nvim](https://hub.darcs.net/eiko/darcssigns.nvim)
